@@ -1,0 +1,98 @@
+id: daily-report
+name: Daily Report Generator
+version: 1
+enabled: true
+description: >
+  Fetch data from API every morning, transform it,
+  conditionally notify if errors found, and write report to file.
+
+triggers:
+  - id: morning-cron
+    type: cron
+    config:
+      expression: "0 8 * * *"
+
+  - id: manual-run
+    type: manual
+    config: {}
+
+nodes:
+  - id: fetch-data
+    type: http
+    name: Fetch API Data
+    config:
+      url: "https://api.example.com/report"
+      method: GET
+      headers:
+        Accept: "application/json"
+    retry:
+      maxAttempts: 3
+      delayMs: 2000
+      backoff: exponential
+    onFailure: abort
+
+  - id: check-status
+    type: if
+    name: Check for Errors
+    config:
+      condition: "{{nodes.fetch-data.data.statusCode}} === 200"
+
+  - id: transform-data
+    type: transform
+    name: Transform Report
+    config:
+      template: |
+        Report Date: {{nodes.fetch-data.data.body.date}}
+        Status: {{nodes.fetch-data.data.statusCode}}
+        Records: {{nodes.fetch-data.data.body.records.length}}
+
+  - id: notify-error
+    type: notify
+    name: Notify on Error
+    config:
+      message: "API fetch failed with status {{nodes.fetch-data.data.statusCode}}"
+      level: error
+    onFailure: continue
+
+  - id: write-report
+    type: file
+    name: Write Report File
+    config:
+      operation: write
+      path: "/tmp/daily-report-{{nodes.fetch-data.data.body.date}}.txt"
+
+  - id: delay-before-cleanup
+    type: delay
+    name: Wait Before Cleanup
+    config:
+      seconds: 5
+
+  - id: cleanup-script
+    type: shell
+    name: Run Cleanup
+    config:
+      command: "echo 'Cleanup complete for {{nodes.fetch-data.data.body.date}}'"
+
+edges:
+  - from: fetch-data
+    to: check-status
+
+  - from: check-status
+    to: transform-data
+    condition: "true"
+
+  - from: check-status
+    to: notify-error
+    condition: "false"
+
+  - from: transform-data
+    to: write-report
+
+  - from: write-report
+    to: delay-before-cleanup
+
+  - from: delay-before-cleanup
+    to: cleanup-script
+
+  - from: notify-error
+    to: delay-before-cleanup

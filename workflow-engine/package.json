@@ -1,0 +1,36 @@
+{
+  "name": "workflow-engine",
+  "version": "1.0.0",
+  "description": "Local workflow automation engine (n8n/Zapier simplified local version)",
+  "main": "dist/index.js",
+  "bin": {
+    "wf": "dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "cli": "ts-node src/cli/index.ts",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "chokidar": "^4.0.3",
+    "commander": "^12.1.0",
+    "express": "^4.21.0",
+    "handlebars": "^4.7.8",
+    "js-yaml": "^4.1.0",
+    "node-cron": "^3.0.3",
+    "uuid": "^10.0.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/express": "^5.0.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.10.0",
+    "@types/node-cron": "^3.0.11",
+    "@types/uuid": "^10.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,64 @@
+id: file-processor
+name: File Change Processor
+version: 1
+enabled: true
+description: >
+  Watch a directory for new files, process each file
+  through a loop, transform content, and send notifications.
+
+triggers:
+  - id: watch-uploads
+    type: file_watcher
+    config:
+      path: "/tmp/uploads"
+      events:
+        - add
+
+nodes:
+  - id: read-file
+    type: file
+    name: Read Uploaded File
+    config:
+      operation: read
+      path: "{{trigger.data.file}}"
+
+  - id: process-lines
+    type: loop
+    name: Process Each Line
+    config:
+      itemsPath: "nodes.read-file.data.lines"
+      itemVar: line
+      indexVar: idx
+
+  - id: transform-line
+    type: transform
+    name: Transform Line
+    config:
+      template: "[{{loop.idx}}] {{loop.line}}"
+
+  - id: write-output
+    type: file
+    name: Write Processed Output
+    config:
+      operation: write
+      path: "{{trigger.data.file}}.processed"
+
+  - id: notify-done
+    type: notify
+    name: Notify Complete
+    config:
+      message: "File processed: {{trigger.data.file}}"
+      level: info
+
+edges:
+  - from: read-file
+    to: process-lines
+
+  - from: process-lines
+    to: transform-line
+
+  - from: transform-line
+    to: write-output
+
+  - from: write-output
+    to: notify-done

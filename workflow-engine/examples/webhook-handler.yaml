@@ -1,0 +1,55 @@
+id: webhook-handler
+name: Webhook Event Handler
+version: 1
+enabled: true
+description: >
+  Receive webhook events, validate payload,
+  conditionally process with SaaS adapter, and respond.
+
+triggers:
+  - id: webhook-endpoint
+    type: webhook
+    config:
+      path: /events
+      port: 3100
+
+nodes:
+  - id: validate-payload
+    type: if
+    name: Check Payload Valid
+    config:
+      condition: "{{trigger.data.body.event}} !== undefined"
+
+  - id: send-to-slack
+    type: adapter
+    name: Send to Slack (Stub)
+    config:
+      service: slack
+      action: sendMessage
+      params:
+        channel: "#alerts"
+        text: "Event: {{trigger.data.body.event}}"
+
+  - id: log-event
+    type: shell
+    name: Log Event
+    config:
+      command: "echo 'Event received: {{trigger.data.body.event}}' >> /tmp/events.log"
+
+  - id: transform-response
+    type: transform
+    name: Build Response
+    config:
+      template: '{"status":"ok","processed":true}'
+
+edges:
+  - from: validate-payload
+    to: send-to-slack
+    condition: "true"
+
+  - from: validate-payload
+    to: log-event
+    condition: "false"
+
+  - from: send-to-slack
+    to: transform-response
